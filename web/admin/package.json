@@ -10,14 +10,14 @@
     "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
-    "@codemirror/commands": "^6.7.1",
+    "@codemirror/commands": "^6.11.2",
     "@codemirror/state": "^6.4.1",
-    "@codemirror/view": "^6.34.1",
+    "@codemirror/view": "^6.44.2",
     "@preact/signals": "^2.11.4",
     "preact": "^11.2.0"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.4.0"
   }
 }
