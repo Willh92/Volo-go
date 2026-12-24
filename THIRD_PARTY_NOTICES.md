@@ -12,13 +12,13 @@ Binary distributions and container images of `Volo-go` incorporate the following
 
 | Module / 模块 | Version / 版本 | License / 许可证 | Purpose / 用途 | Upstream / 来源 |
 | :--- | :--- | :--- | :--- | :--- |
-| `modernc.org/sqlite` | `v1.61.1` | BSD-3-Clause | Pure-Go (`CGO_ENABLED=0`) SQLite WAL engine | https://gitlab.com/cznic/sqlite |
-| `github.com/go-sql-driver/mysql` | `v1.10.1` | MPL-2.0 | Pure-Go MySQL 8+ / MariaDB / TiDB driver (unmodified module) | https://github.com/go-sql-driver/mysql |
-| `github.com/yuin/goldmark` | `v1.8.7` | MIT | CommonMark + GFM Markdown AST parser & renderer | https://github.com/yuin/goldmark |
+| `modernc.org/sqlite` | `v1.64.0` | BSD-3-Clause | Pure-Go (`CGO_ENABLED=0`) SQLite WAL engine | https://gitlab.com/cznic/sqlite |
+| `github.com/go-sql-driver/mysql` | `v1.11.0` | MPL-2.0 | Pure-Go MySQL 8+ / MariaDB / TiDB driver (unmodified module) | https://github.com/go-sql-driver/mysql |
+| `github.com/yuin/goldmark` | `v1.8.8` | MIT | CommonMark + GFM Markdown AST parser & renderer | https://github.com/yuin/goldmark |
 | `github.com/HugoSmits86/nativewebp` | `v1.3.0` | MIT | Pure-Go WebP image encoder | https://github.com/HugoSmits86/nativewebp |
-| `golang.org/x/crypto` | `v0.58.0` | BSD-3-Clause | `Argon2id`, `HKDF`, & cryptographic primitives | https://cs.opensource.google/go/x/crypto |
-| `golang.org/x/image` | `v0.47.0` | BSD-3-Clause | Pure-Go WebP/BMP/TIFF decoding & image scaling | https://cs.opensource.google/go/x/image |
-| `golang.org/x/net` | `v0.62.0` | BSD-3-Clause | HTML5 tokenizer, AST allowlist sanitizer & network utilities | https://cs.opensource.google/go/x/net |
+| `golang.org/x/crypto` | `v0.62.0` | BSD-3-Clause | `Argon2id`, `HKDF`, & cryptographic primitives | https://cs.opensource.google/go/x/crypto |
+| `golang.org/x/image` | `v0.49.0` | BSD-3-Clause | Pure-Go WebP/BMP/TIFF decoding & image scaling | https://cs.opensource.google/go/x/image |
+| `golang.org/x/net` | `v0.65.0` | BSD-3-Clause | HTML5 tokenizer, AST allowlist sanitizer & network utilities | https://cs.opensource.google/go/x/net |
 
 > **MPL-2.0 Notice (`github.com/go-sql-driver/mysql`)**: `Volo-go` links the unmodified upstream `github.com/go-sql-driver/mysql` module via standard Go module imports. Source code for `github.com/go-sql-driver/mysql` is available at https://github.com/go-sql-driver/mysql under the Mozilla Public License 2.0.
 

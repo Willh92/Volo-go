@@ -10,7 +10,7 @@
 
 ### 1. 开发环境准备
 
-- **Go**: `1.27.3`（与 `go.mod` 对齐；生产构建全程要求 `CGO_ENABLED=0` 与 `GOEXPERIMENT=nojsonv2`，严禁引入任何 `cgo` 依赖）
+- **Go**: `1.27.5`（与 `go.mod` 对齐；生产构建全程要求 `CGO_ENABLED=0` 与 `GOEXPERIMENT=nojsonv2`，严禁引入任何 `cgo` 依赖）
 - **Node.js**: `24 LTS`（仅用于构建 `web/admin` 内嵌管理台产物）
 
 ```bash
@@ -58,7 +58,7 @@ Thank you for contributing to `Volo-go`! Please follow these engineering guideli
 
 ### 1. Prerequisites
 
-- **Go**: `1.27.3` (matching `go.mod`; `CGO_ENABLED=0` and `GOEXPERIMENT=nojsonv2` are mandatory for release builds; C/`cgo` dependencies are strictly disallowed)
+- **Go**: `1.27.5` (matching `go.mod`; `CGO_ENABLED=0` and `GOEXPERIMENT=nojsonv2` are mandatory for release builds; C/`cgo` dependencies are strictly disallowed)
 - **Node.js**: `24 LTS` (used only to compile the embedded `web/admin` Studio Console)
 
 ```bash

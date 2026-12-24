@@ -4,7 +4,7 @@ Opaque-box, requirement-driven end-to-end test suite for Volo-go covering CLI/bo
 
 ## Prerequisites
 
-- **Go** (`1.27.4`+): used to build `./cmd/volo` with `CGO_ENABLED=0` and `GOEXPERIMENT=nojsonv2`.
+- **Go** (`1.27.5`+): used to build `./cmd/volo` with `CGO_ENABLED=0` and `GOEXPERIMENT=nojsonv2`.
 - **Node.js** (`E:\Developers\node-v24.22.3\node.exe` or Node 24+ ESM): executes `tests/e2e/run.mjs` via `node:test`.
 - **Microsoft Edge + Playwright ESM** (required for browser tests):
   - Playwright package: `C:\Users\92wil\AppData\Local\ms-playwright-go\1.50.1\package\index.mjs`

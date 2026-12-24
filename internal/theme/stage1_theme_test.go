@@ -217,10 +217,25 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 	eng.SetHostVersion("1.2.0")
 	eng.SetAllowLoopbackForTests(true)
 
-	entered := make(chan struct{})
-	release := make(chan struct{})
-	var serveErr bool
-	var mu sync.Mutex
+	var (
+		mu       sync.Mutex
+		serveErr bool
+		entered  = make(chan struct{}, 1)
+		release  = make(chan struct{})
+	)
+	resetGate := func(fail bool, preRelease bool) (chan struct{}, chan struct{}) {
+		ent := make(chan struct{}, 1)
+		rel := make(chan struct{})
+		if preRelease {
+			close(rel)
+		}
+		mu.Lock()
+		serveErr = fail
+		entered = ent
+		release = rel
+		mu.Unlock()
+		return ent, rel
+	}
 	var v2Zip []byte
 	var v2Sum string
 
@@ -228,11 +243,19 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/catalog.json":
+			mu.Lock()
+			ent := entered
+			rel := release
+			mu.Unlock()
 			select {
-			case entered <- struct{}{}:
+			case ent <- struct{}{}:
 			default:
 			}
-			<-release
+			select {
+			case <-rel:
+			case <-r.Context().Done():
+				return
+			}
 			mu.Lock()
 			fail := serveErr
 			mu.Unlock()
@@ -288,6 +311,7 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 	}
 
 	// 1. Singleflight leader survives caller1 cancellation so caller2 succeeds!
+	ent1, rel1 := resetGate(false, false)
 	c1Ctx, c1Cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	var st2 extpkg.UpdateStatus
@@ -297,7 +321,7 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 		defer wg.Done()
 		_, err1 = eng.CheckThemeUpdate(c1Ctx, "paper-pro", true, "en-US")
 	}()
-	<-entered
+	<-ent1
 	go func() {
 		defer wg.Done()
 		st2, err2 = eng.CheckThemeUpdate(ctx, "paper-pro", false, "en-US")
@@ -305,7 +329,7 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 	time.Sleep(20 * time.Millisecond)
 	c1Cancel()
 	time.Sleep(20 * time.Millisecond)
-	close(release)
+	close(rel1)
 	wg.Wait()
 
 	if !errors.Is(err1, context.Canceled) {
@@ -317,33 +341,38 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 
 	// 2. Canceled ctx must NOT populate StateError cache
 	eng.invalidateUpdateStatus("paper-pro")
-	release = make(chan struct{})
-	mu.Lock()
-	serveErr = true
-	mu.Unlock()
+	ent2, rel2 := resetGate(true, false)
 	c3Ctx, c3Cancel := context.WithCancel(ctx)
 	doneCh := make(chan error, 1)
 	go func() {
 		_, cErr := eng.CheckThemeUpdate(c3Ctx, "paper-pro", true, "en-US")
 		doneCh <- cErr
 	}()
-	<-entered
+	<-ent2
 	c3Cancel()
-	close(release)
+	close(rel2)
 	if cErr := <-doneCh; !errors.Is(cErr, context.Canceled) {
 		t.Fatalf("expected context.Canceled, got %v", cErr)
 	}
-	time.Sleep(30 * time.Millisecond)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		eng.updateMu.Lock()
+		_, stillInflight := eng.updateInflight["paper-pro"]
+		eng.updateMu.Unlock()
+		if !stillInflight {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for canceled theme update singleflight to drain")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 	if cached := eng.getCachedUpdateStatus("paper-pro", "1.5.0"); cached != nil && cached.State == extpkg.StateError {
 		t.Fatalf("expected StateError NOT to be cached when caller ctx was canceled, got %+v", cached)
 	}
 
 	// 3. UpgradeTheme auto-resolves ChecksumURL (SHA256SUMS.txt) and upgrades 1.5.0 -> 2.0.0
-	mu.Lock()
-	serveErr = false
-	mu.Unlock()
-	release = make(chan struct{})
-	close(release)
+	resetGate(false, true)
 	if _, err := eng.CheckThemeUpdate(ctx, "paper-pro", true, "en-US"); err != nil {
 		t.Fatalf("CheckThemeUpdate before upgrade: %v", err)
 	}
