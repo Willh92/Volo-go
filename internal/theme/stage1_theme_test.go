@@ -313,30 +313,31 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 	// 1. Singleflight leader survives caller1 cancellation so caller2 succeeds!
 	ent1, rel1 := resetGate(false, false)
 	c1Ctx, c1Cancel := context.WithCancel(ctx)
-	var wg sync.WaitGroup
-	var st2 extpkg.UpdateStatus
-	var err1, err2 error
-	wg.Add(2)
+	err1Ch := make(chan error, 1)
+	type checkRes struct {
+		st  extpkg.UpdateStatus
+		err error
+	}
+	res2Ch := make(chan checkRes, 1)
 	go func() {
-		defer wg.Done()
-		_, err1 = eng.CheckThemeUpdate(c1Ctx, "paper-pro", true, "en-US")
+		_, err := eng.CheckThemeUpdate(c1Ctx, "paper-pro", true, "en-US")
+		err1Ch <- err
 	}()
 	<-ent1
 	go func() {
-		defer wg.Done()
-		st2, err2 = eng.CheckThemeUpdate(ctx, "paper-pro", false, "en-US")
+		st, err := eng.CheckThemeUpdate(ctx, "paper-pro", false, "en-US")
+		res2Ch <- checkRes{st: st, err: err}
 	}()
 	time.Sleep(20 * time.Millisecond)
 	c1Cancel()
-	time.Sleep(20 * time.Millisecond)
-	close(rel1)
-	wg.Wait()
-
-	if !errors.Is(err1, context.Canceled) {
+	if err1 := <-err1Ch; !errors.Is(err1, context.Canceled) {
+		close(rel1)
 		t.Fatalf("expected caller1 context.Canceled, got %v", err1)
 	}
-	if err2 != nil || !st2.HasUpdate || st2.ChecksumURL == "" {
-		t.Fatalf("expected caller2 to succeed with ChecksumURL, err=%v st=%+v", err2, st2)
+	close(rel1)
+	res2 := <-res2Ch
+	if res2.err != nil || !res2.st.HasUpdate || res2.st.ChecksumURL == "" {
+		t.Fatalf("expected caller2 to succeed with ChecksumURL, err=%v st=%+v", res2.err, res2.st)
 	}
 
 	// 2. Canceled ctx must NOT populate StateError cache
@@ -350,10 +351,11 @@ func TestStage1_ThemeSingleflightCancel_ChecksumURL_And_DowngradeBlock(t *testin
 	}()
 	<-ent2
 	c3Cancel()
-	close(rel2)
 	if cErr := <-doneCh; !errors.Is(cErr, context.Canceled) {
+		close(rel2)
 		t.Fatalf("expected context.Canceled, got %v", cErr)
 	}
+	close(rel2)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		eng.updateMu.Lock()
